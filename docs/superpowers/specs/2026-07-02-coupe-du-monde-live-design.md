@@ -1,0 +1,99 @@
+# Coupe du Monde Live — Design
+
+## Contexte et objectif
+
+Site public pour suivre en direct la Coupe du Monde 2026 : une home page reprenant le style d'un bracket circulaire (fond sombre, anneaux concentriques, drapeaux des équipes, trophée doré au centre, lignes colorées tracant le chemin vers la finale), plus des pages dédiées aux matchs en cours et à venir.
+
+Le visuel de référence (partagé par l'utilisateur) est un graphique prédictif fait à la main, pas une capture d'un vrai outil de suivi — les équipes et résultats affichés ne correspondent pas au tournoi réel. **Ce qu'on reproduit "exactement" est le style visuel** (mise en page, palette, ambiance), pas les données de cette image précise. Le contenu réel (équipes, scores, positions dans le bracket) vient de l'API de données sportives, mis à jour au fil du tournoi.
+
+## Source de données
+
+**API-Football (api-sports.io), tier gratuit.**
+
+Comparé à football-data.org (gratuit mais scores retardés, pas de vrai direct), API-Football fournit un vrai direct (rafraîchi côté fournisseur toutes les ~15s) mais plafonne le tier gratuit à 100 requêtes/jour.
+
+Ce quota est géré côté serveur uniquement, avec deux boucles de poll distinctes :
+
+- **Calendrier/bracket** (peu volatile) : rafraîchi 1x/heure. Sert à connaître les fixtures et à détecter si un match est en cours actuellement.
+- **Scores live** (volatile) : rafraîchi toutes les 90 secondes, **et uniquement s'il y a au moins un match en cours** d'après la boucle calendrier ci-dessus. Aucun poll live en dehors des créneaux de match.
+
+Les visiteurs du site ne consomment jamais directement ce quota — ils lisent le cache (voir polling client ci-dessous). Ce découplage (un poller, plusieurs lecteurs) permet de servir un nombre illimité de visiteurs sans jamais dépasser le quota gratuit.
+
+## Stack technique
+
+- **Next.js (App Router, TypeScript)**, déployé sur Vercel (tier hobby/gratuit).
+- Pas de base de données au lancement — un cache en mémoire (ou KV Vercel si besoin de survivre aux redémarrages de fonction serverless) suffit, les données étant éphémères par nature (le tournoi a une durée limitée).
+- Une petite étude de marché / faisabilité de mise en prod sera faite séparément avant un déploiement public définitif (hors scope de ce plan d'implémentation — concerne la stack de hosting, pas le code).
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  Navigateur (client)                                      │
+│  - Home (/): bracket circulaire SVG, zoom/pan tactile      │
+│  - /live: matchs en cours (score + minute)                 │
+│  - /calendrier: prochains matchs, groupés par date          │
+│  - polling léger (30s) sur nos propres routes API              │
+└───────────────────────┬─────────────────────────────────┘
+                         │ lit le cache
+┌───────────────────────▼─────────────────────────────────┐
+│  Backend Next.js (API routes)                              │
+│  - cache (fixtures + scores du tournoi)                      │
+│  - job de poll : fixtures 1x/h, scores live toutes les 90s   │
+│    (scores live uniquement si un match est en cours)         │
+└───────────────────────┬─────────────────────────────────┘
+                         │ ~100 req/jour max (quota gratuit)
+┌───────────────────────▼─────────────────────────────────┐
+│  API-Football (api-sports.io) — free tier                   │
+└─────────────────────────────────────────────────────────┘
+```
+
+Le polling client (20-30s) frappe uniquement notre propre cache (lecture gratuite et illimitée côté API-Football), donc peut être aussi fréquent qu'on veut sans risque de dépassement de quota. Une architecture push (WebSocket/SSE via Ably ou Pusher) a été envisagée mais écartée : pour du football (buts rares), l'écart perçu avec un polling de 20-30s est imperceptible, et ça évite d'ajouter un service tiers supplémentaire à configurer et surveiller pour un projet de cette taille.
+
+## Pages
+
+### Home (`/`)
+
+Reproduction du style de l'image de référence :
+
+- Fond sombre.
+- Cercle concentrique à 5 anneaux, un par round de phase à élimination directe : 32e de finale (32 slots), 8e de finale (16), quarts (8), demies (4), finale (2) + trophée doré au centre.
+- Icônes de drapeau/blason par équipe.
+- Lignes colorées tracées par quart de tableau (top-gauche / top-droit / bas-gauche / bas-droit), comme dans l'image de référence.
+- Slots dont le résultat n'est pas encore connu ("TBD") affichés en grisé/pointillé, visuellement distincts des slots remplis.
+- Clic sur un match ouvre son détail (score, date, stade si disponible).
+- **Desktop** : cercle affiché à taille fixe.
+- **Mobile** : même cercle, zoom/pan tactile (pincer pour zoomer, glisser pour naviguer) — pas de bracket vertical alternatif, pour rester fidèle au design sur tous les écrans.
+
+### `/live`
+
+Liste des matchs en cours : équipes, score, minute de jeu, statut (mi-temps, prolongation, tirs au but). Score + minute uniquement — pas de fil d'événements (buts/cartons horodatés), pour rester dans le budget API et la complexité d'affichage. État vide explicite si aucun match n'est en cours.
+
+### `/calendrier`
+
+Matchs à venir, groupés par date.
+
+## Composant bracket circulaire
+
+Pas de lib de charts standard adaptée (Recharts, Chart.js pensent en axes X/Y, pas en anneaux concentriques) — implémentation SVG directe :
+
+- Position de chaque équipe calculée par trigonométrie : `angle = index / total × 360°`, `x = cos(angle) × rayon`, `y = sin(angle) × rayon`, un rayon différent par round.
+- Connexions entre un slot et son vainqueur au round suivant tracées en courbes de Bézier.
+- Mapping entre les noms de round retournés par l'API (`Round of 32`, `Round of 16`, `Quarter-finals`, `Semi-finals`, `Final`) et les 5 anneaux du cercle.
+
+## Gestion des erreurs
+
+- Si l'API externe est indisponible ou le quota est dépassé : on sert les dernières données en cache, avec un indicateur discret ("dernière mise à jour il y a Xmin") plutôt qu'une erreur bloquante pour le visiteur.
+- Aucune donnée mockée/inventée en prod. Si aucune donnée n'a jamais pu être récupérée (ex: tout premier démarrage), état vide explicite plutôt qu'un faux contenu.
+
+## Tests
+
+- Tests unitaires sur la logique de calcul du bracket (angles, mapping round → anneau) — c'est la partie la plus sujette à des bugs silencieux (décalages visuels difficiles à repérer autrement qu'en testant les calculs).
+- Pas de suite E2E lourde pour un projet de cette taille — vérification manuelle en navigateur via le guide de test manuel livré à la fin du plan.
+
+## Hors scope (pour cette itération)
+
+- Fil d'événements détaillé par match (buts, cartons, remplacements).
+- Authentification / comptes utilisateurs.
+- Notifications push aux utilisateurs.
+- Choix définitif d'hébergement de production (dépend d'une étude de marché séparée).
