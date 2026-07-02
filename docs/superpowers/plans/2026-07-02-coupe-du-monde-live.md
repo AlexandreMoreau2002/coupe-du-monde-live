@@ -314,6 +314,20 @@ describe('getCached', () => {
     expect(b.data).toBe('data-1')
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
+
+  it('serves stale cached data even if the fetcher throws synchronously instead of rejecting', async () => {
+    let callCount = 0
+    const fetcher = () => {
+      callCount += 1
+      if (callCount === 1) return Promise.resolve('data-1')
+      throw new Error('sync boom')
+    }
+    await getCached('key-h', 1000, fetcher)
+    vi.setSystemTime(1500)
+    const result = await getCached('key-h', 1000, fetcher)
+
+    expect(result).toEqual({ data: 'data-1', updatedAt: 0, stale: true })
+  })
 })
 
 describe('peekCached', () => {
@@ -365,16 +379,16 @@ export async function getCached<T>(
   const entry = store.get(key) as CacheEntry<T> | undefined
   const isFresh = entry !== undefined && Date.now() - entry.updatedAt < ttlMs
 
-  if (isFresh && entry) {
+  if (entry && isFresh) {
     return { data: entry.data, updatedAt: entry.updatedAt, stale: false }
   }
 
-  const pending = (inFlight.get(key) as Promise<T> | undefined) ?? fetcher()
-  if (!inFlight.has(key)) {
-    inFlight.set(key, pending)
-  }
-
   try {
+    const pending = (inFlight.get(key) as Promise<T> | undefined) ?? fetcher()
+    if (!inFlight.has(key)) {
+      inFlight.set(key, pending)
+    }
+
     const data = await pending
     const updatedAt = Date.now()
     store.set(key, { data, updatedAt })
@@ -397,7 +411,7 @@ export function peekCached<T>(key: string): CacheEntry<T> | undefined {
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `npx vitest run lib/cache.test.ts`
-Expected: PASS (8 tests)
+Expected: PASS (9 tests)
 
 - [ ] **Step 5: Commit**
 
