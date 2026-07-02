@@ -1,0 +1,29 @@
+import { NextResponse } from 'next/server'
+
+import type { ApiFixture } from '@/lib/api-football/types'
+import { fetchWorldCupFixtures } from '@/lib/api-football/client'
+import { isLive } from '@/lib/api-football/types'
+import { getCached, peekCached } from '@/lib/cache'
+
+const CACHE_KEY = 'fixtures'
+const LIVE_TTL_MS = 90 * 1000
+const IDLE_TTL_MS = 60 * 60 * 1000
+
+function resolveTtl(): number {
+  const cached = peekCached<ApiFixture[]>(CACHE_KEY)
+  const hasLiveMatch = cached?.data.some(isLive) ?? false
+  return hasLiveMatch ? LIVE_TTL_MS : IDLE_TTL_MS
+}
+
+export async function GET() {
+  try {
+    const result = await getCached(CACHE_KEY, resolveTtl(), fetchWorldCupFixtures)
+    return NextResponse.json({
+      fixtures: result.data,
+      updatedAt: result.updatedAt,
+      stale: result.stale,
+    })
+  } catch {
+    return NextResponse.json({ fixtures: [], updatedAt: null, stale: true })
+  }
+}

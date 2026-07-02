@@ -45,3 +45,8 @@ export async function getCached<T>(
 export function peekCached<T>(key: string): CacheEntry<T> | undefined {
   return store.get(key) as CacheEntry<T> | undefined
 }
+
+export function resetCache(): void {
+  store.clear()
+  inFlight.clear()
+}
