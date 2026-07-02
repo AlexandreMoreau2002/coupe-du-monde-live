@@ -9,7 +9,11 @@ export default function HomePage() {
   const { fixtures, loading } = useFixtures()
 
   if (loading) {
-    return <p className="p-8 text-center text-gray-400">Chargement du tableau...</p>
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-gray-950">
+        <p className="text-center text-gray-400">Chargement du tableau...</p>
+      </div>
+    )
   }
 
   return (
