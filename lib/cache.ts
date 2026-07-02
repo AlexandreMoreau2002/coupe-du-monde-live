@@ -18,16 +18,16 @@ export async function getCached<T>(
   const entry = store.get(key) as CacheEntry<T> | undefined
   const isFresh = entry !== undefined && Date.now() - entry.updatedAt < ttlMs
 
-  if (isFresh && entry) {
+  if (entry && isFresh) {
     return { data: entry.data, updatedAt: entry.updatedAt, stale: false }
   }
 
-  const pending = (inFlight.get(key) as Promise<T> | undefined) ?? fetcher()
-  if (!inFlight.has(key)) {
-    inFlight.set(key, pending)
-  }
-
   try {
+    const pending = (inFlight.get(key) as Promise<T> | undefined) ?? fetcher()
+    if (!inFlight.has(key)) {
+      inFlight.set(key, pending)
+    }
+
     const data = await pending
     const updatedAt = Date.now()
     store.set(key, { data, updatedAt })
