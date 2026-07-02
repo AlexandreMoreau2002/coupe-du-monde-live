@@ -976,6 +976,8 @@ git commit -m "feat: assemble bracket rings and connectors from fixtures"
 **Files:**
 - Modify: `app/page.tsx`
 
+Note `contentClass="!h-full !w-full"` on `TransformComponent` below, alongside `wrapperClass`: `react-zoom-pan-pinch` renders two nested divs — an outer wrapper and an inner content div — and only the wrapper stretches to fill its parent by default. Without also sizing the inner content div, it collapses to the browser's default intrinsic size (a tiny ~300x300 box in the corner) regardless of the SVG's own `h-full w-full` classes, since those percentages have nothing real to resolve against. This was caught by actually loading the page in a browser, not by `tsc`/`eslint`/unit tests — none of those catch a CSS layout bug.
+
 - [ ] **Step 1: Implement the page**
 
 ```typescript
@@ -996,7 +998,7 @@ export default function HomePage() {
   return (
     <div className="h-screen w-full bg-gray-950">
       <TransformWrapper minScale={0.5} maxScale={3}>
-        <TransformComponent wrapperClass="!h-screen !w-full">
+        <TransformComponent wrapperClass="!h-screen !w-full" contentClass="!h-full !w-full">
           <Bracket fixtures={fixtures} />
         </TransformComponent>
       </TransformWrapper>
