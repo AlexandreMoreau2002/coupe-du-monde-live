@@ -794,6 +794,8 @@ git commit -m "feat: add bracket slot and connector components"
 
 This is the component that turns a flat fixtures list into rings + connectors, applying the round mapping (Task 2), the geometry (Task 3), and the pairing/ordering rule described in "Important implementation notes" above.
 
+Note the `nextRing.length > 0` guard in the code below: early in the tournament, a round's fixtures may not be published by the API yet even though the previous round already has fixtures (e.g. Round of 32 is set but Round of 16 pairings aren't known yet). Without this guard, `slotPosition` would be called with `slotCount=0`, producing `NaN` coordinates and a silently broken (invisible) connector line — not a crash, just a bad `d` attribute on the SVG path. Skipping the connector entirely in that case is correct: there's nothing real to connect to yet.
+
 - [ ] **Step 1: Implement the component**
 
 ```typescript
@@ -842,7 +844,7 @@ export function Bracket({ fixtures }: BracketProps) {
           const color = QUADRANT_COLORS[quadrant] ?? QUADRANT_COLORS[0]
 
           const nextRing = rings[ringIndex + 1]
-          const connectors = nextRing
+          const connectors = nextRing && nextRing.length > 0
             ? [
                 <BracketConnector
                   key={`${fixture.fixture.id}-connector`}
