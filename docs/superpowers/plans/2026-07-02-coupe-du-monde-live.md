@@ -317,6 +317,15 @@ describe('getCached', () => {
 })
 
 describe('peekCached', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(0)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('returns undefined for a key that was never fetched', () => {
     expect(peekCached('never-set')).toBeUndefined()
   })
