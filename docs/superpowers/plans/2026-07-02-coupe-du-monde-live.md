@@ -589,8 +589,29 @@ git commit -m "feat: add API-Football types and fixtures client"
 ### Task 6: `/api/fixtures` route
 
 **Files:**
+- Create: `vitest.config.ts`
 - Create: `app/api/fixtures/route.ts`
 - Test: `app/api/fixtures/route.test.ts`
+
+This is the first task whose test imports a file (`route.ts`) that itself uses the `@/*` path alias. Every prior test file used relative imports only, so the alias was never exercised under Vitest before now — `tsconfig.json` declares `@/*` for the TypeScript compiler, but Vitest does its own module resolution and doesn't read `tsconfig.json` `paths` unless told to. Without a Vitest config resolving that alias, loading `route.ts` fails with `Cannot find package '@/lib/api-football/types'`, even though the code is otherwise correct.
+
+- [ ] **Step 0: Add a Vitest config resolving the `@/*` alias**
+
+```typescript
+import path from 'node:path'
+
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './'),
+    },
+  },
+})
+```
+
+This mirrors `tsconfig.json`'s `"@/*": ["./*"]` mapping so `@/lib/...` and `@/components/...` resolve the same way under Vitest as they do for the TypeScript compiler and Next.js itself. Every later task in this plan that imports app code via `@/` in a test relies on this file existing.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -680,7 +701,7 @@ Expected: PASS (2 tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add app/api/fixtures/route.ts app/api/fixtures/route.test.ts
+git add vitest.config.ts app/api/fixtures/route.ts app/api/fixtures/route.test.ts
 git commit -m "feat: add /api/fixtures route with lazy live/idle refresh"
 ```
 
