@@ -613,19 +613,37 @@ export default defineConfig({
 
 This mirrors `tsconfig.json`'s `"@/*": ["./*"]` mapping so `@/lib/...` and `@/components/...` resolve the same way under Vitest as they do for the TypeScript compiler and Next.js itself. Every later task in this plan that imports app code via `@/` in a test relies on this file existing.
 
+- [ ] **Step 0.5: Add a `resetCache` test utility to `lib/cache.ts`**
+
+**Modify:** `lib/cache.ts` — add this export alongside the existing `store`/`inFlight` declarations:
+
+```typescript
+export function resetCache(): void {
+  store.clear()
+  inFlight.clear()
+}
+```
+
+Why this is needed here and wasn't needed in Task 4: `lib/cache.test.ts` avoided cross-test state leakage by giving every test its own unique cache key (`key-a`, `key-b`, ...). This route hardcodes a single real cache key (`'fixtures'`), so both tests below are forced to share it — without a reset between them, the first test's cached entry (fresh, 1-hour idle TTL) is still valid when the second test runs moments later, so the second test's simulated upstream failure never actually gets exercised. `resetCache` clears both maps so each test starts from a clean slate.
+
 - [ ] **Step 1: Write the failing test**
 
 ```typescript
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/api-football/client', () => ({
   fetchWorldCupFixtures: vi.fn(),
 }))
 
 import { fetchWorldCupFixtures } from '@/lib/api-football/client'
+import { resetCache } from '@/lib/cache'
 import { GET } from './route'
 
 describe('GET /api/fixtures', () => {
+  beforeEach(() => {
+    resetCache()
+  })
+
   afterEach(() => {
     vi.clearAllMocks()
   })
@@ -701,7 +719,7 @@ Expected: PASS (2 tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add vitest.config.ts app/api/fixtures/route.ts app/api/fixtures/route.test.ts
+git add vitest.config.ts lib/cache.ts app/api/fixtures/route.ts app/api/fixtures/route.test.ts
 git commit -m "feat: add /api/fixtures route with lazy live/idle refresh"
 ```
 
