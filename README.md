@@ -1,3 +1,21 @@
+# Coupe du Monde Live
+
+Site de suivi en direct de la Coupe du Monde FIFA 2026 : une home page reprenant un bracket circulaire (fond sombre, anneaux concentriques, drapeaux des équipes, trophée au centre), une page des matchs en cours, et une page calendrier des prochains matchs.
+
+## Stack
+
+- Next.js (App Router, TypeScript)
+- Tailwind CSS
+- API-Football (api-sports.io) comme source de données
+
+## Workflow
+
+Ce projet suit Git Flow : `main` reste minimal, tout le développement se fait sur `develop`.
+
+Documentation (spec de design, plan d'implémentation) : voir `docs/superpowers/` sur cette branche (`develop`).
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
