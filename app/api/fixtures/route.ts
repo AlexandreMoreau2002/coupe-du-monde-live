@@ -23,7 +23,8 @@ export async function GET() {
       updatedAt: result.updatedAt,
       stale: result.stale,
     })
-  } catch {
+  } catch (error) {
+    console.error('Failed to load fixtures, serving empty/stale response:', error)
     return NextResponse.json({ fixtures: [], updatedAt: null, stale: true })
   }
 }

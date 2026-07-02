@@ -5,16 +5,17 @@ vi.mock('@/lib/api-football/client', () => ({
 }))
 
 import { fetchWorldCupFixtures } from '@/lib/api-football/client'
-import { resetCache } from '@/lib/cache'
+import { __resetCacheForTests } from '@/lib/cache'
 import { GET } from './route'
 
 describe('GET /api/fixtures', () => {
   beforeEach(() => {
-    resetCache()
+    __resetCacheForTests()
   })
 
   afterEach(() => {
     vi.clearAllMocks()
+    vi.useRealTimers()
   })
 
   it('returns fixtures from the upstream client on first call', async () => {
@@ -37,5 +38,32 @@ describe('GET /api/fixtures', () => {
     expect(res.status).toBe(200)
     expect(body.fixtures).toEqual([])
     expect(body.stale).toBe(true)
+  })
+
+  it('uses the 90s live TTL instead of the 1h idle TTL once cached data shows a match in progress', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(0)
+
+    const liveFixture = {
+      fixture: { id: 1, date: '2026-07-02T00:00:00Z', status: { long: 'First Half', short: '1H' as const, elapsed: 10 } },
+      league: { round: 'Round of 16' },
+      teams: {
+        home: { id: 1, name: 'Team A', logo: '', winner: null },
+        away: { id: 2, name: 'Team B', logo: '', winner: null },
+      },
+      goals: { home: 0, away: 0 },
+    }
+    vi.mocked(fetchWorldCupFixtures).mockResolvedValue([liveFixture])
+
+    await GET()
+    expect(fetchWorldCupFixtures).toHaveBeenCalledTimes(1)
+
+    vi.setSystemTime(60 * 1000)
+    await GET()
+    expect(fetchWorldCupFixtures).toHaveBeenCalledTimes(1)
+
+    vi.setSystemTime(91 * 1000)
+    await GET()
+    expect(fetchWorldCupFixtures).toHaveBeenCalledTimes(2)
   })
 })
