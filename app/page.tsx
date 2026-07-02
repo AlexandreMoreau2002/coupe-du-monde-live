@@ -15,7 +15,7 @@ export default function HomePage() {
   return (
     <div className="h-screen w-full bg-gray-950">
       <TransformWrapper minScale={0.5} maxScale={3}>
-        <TransformComponent wrapperClass="!h-screen !w-full">
+        <TransformComponent wrapperClass="!h-screen !w-full" contentClass="!h-full !w-full">
           <Bracket fixtures={fixtures} />
         </TransformComponent>
       </TransformWrapper>
