@@ -1033,11 +1033,34 @@ git commit -m "feat: render circular bracket on home page"
 **Files:**
 - Create: `components/MatchCard.tsx`
 
+Non-live matches show `STATUS_LABELS_FR[status.short]` rather than the API's raw `status.long` string: API-Football returns status text in English ("Not Started", "Match Finished"), which would clash with the rest of this site's French UI (loading states, nav, empty states). The map is keyed by `FixtureStatusShort` (a closed union), so TypeScript enforces every status code has a French label — no silent fallback to English text.
+
 - [ ] **Step 1: Implement the component**
 
 ```typescript
 import { isLive } from '@/lib/api-football/types'
-import type { ApiFixture } from '@/lib/api-football/types'
+import type { ApiFixture, FixtureStatusShort } from '@/lib/api-football/types'
+
+const STATUS_LABELS_FR: Record<FixtureStatusShort, string> = {
+  TBD: 'Horaire à confirmer',
+  NS: 'Pas encore commencé',
+  '1H': '1ère mi-temps',
+  HT: 'Mi-temps',
+  '2H': '2e mi-temps',
+  ET: 'Prolongation',
+  BT: 'Pause prolongation',
+  P: 'Tirs au but',
+  SUSP: 'Suspendu',
+  INT: 'Interrompu',
+  FT: 'Terminé',
+  AET: 'Terminé (a.p.)',
+  PEN: 'Terminé (t.a.b.)',
+  PST: 'Reporté',
+  CANC: 'Annulé',
+  ABD: 'Abandonné',
+  AWD: 'Forfait',
+  WO: 'Forfait',
+}
 
 interface MatchCardProps {
   fixture: ApiFixture
@@ -1058,7 +1081,7 @@ export function MatchCard({ fixture }: MatchCardProps) {
           {goals.home ?? '-'} : {goals.away ?? '-'}
         </p>
         <p className="text-xs text-gray-400">
-          {live ? `${fixtureInfo.status.elapsed}'` : fixtureInfo.status.long}
+          {live ? `${fixtureInfo.status.elapsed}'` : STATUS_LABELS_FR[fixtureInfo.status.short]}
         </p>
       </div>
       <div className="flex items-center gap-2">
