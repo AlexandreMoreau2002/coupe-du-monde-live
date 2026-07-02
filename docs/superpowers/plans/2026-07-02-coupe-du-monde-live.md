@@ -613,18 +613,18 @@ export default defineConfig({
 
 This mirrors `tsconfig.json`'s `"@/*": ["./*"]` mapping so `@/lib/...` and `@/components/...` resolve the same way under Vitest as they do for the TypeScript compiler and Next.js itself. Every later task in this plan that imports app code via `@/` in a test relies on this file existing.
 
-- [ ] **Step 0.5: Add a `resetCache` test utility to `lib/cache.ts`**
+- [ ] **Step 0.5: Add a `__resetCacheForTests` test utility to `lib/cache.ts`**
 
 **Modify:** `lib/cache.ts` — add this export alongside the existing `store`/`inFlight` declarations:
 
 ```typescript
-export function resetCache(): void {
+export function __resetCacheForTests(): void {
   store.clear()
   inFlight.clear()
 }
 ```
 
-Why this is needed here and wasn't needed in Task 4: `lib/cache.test.ts` avoided cross-test state leakage by giving every test its own unique cache key (`key-a`, `key-b`, ...). This route hardcodes a single real cache key (`'fixtures'`), so both tests below are forced to share it — without a reset between them, the first test's cached entry (fresh, 1-hour idle TTL) is still valid when the second test runs moments later, so the second test's simulated upstream failure never actually gets exercised. `resetCache` clears both maps so each test starts from a clean slate.
+Why this is needed here and wasn't needed in Task 4: `lib/cache.test.ts` avoided cross-test state leakage by giving every test its own unique cache key (`key-a`, `key-b`, ...). This route hardcodes a single real cache key (`'fixtures'`), so both tests below are forced to share it — without a reset between them, the first test's cached entry (fresh, 1-hour idle TTL) is still valid when the second test runs moments later, so the second test's simulated upstream failure never actually gets exercised. `__resetCacheForTests` clears both maps so each test starts from a clean slate.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -636,16 +636,17 @@ vi.mock('@/lib/api-football/client', () => ({
 }))
 
 import { fetchWorldCupFixtures } from '@/lib/api-football/client'
-import { resetCache } from '@/lib/cache'
+import { __resetCacheForTests } from '@/lib/cache'
 import { GET } from './route'
 
 describe('GET /api/fixtures', () => {
   beforeEach(() => {
-    resetCache()
+    __resetCacheForTests()
   })
 
   afterEach(() => {
     vi.clearAllMocks()
+    vi.useRealTimers()
   })
 
   it('returns fixtures from the upstream client on first call', async () => {
@@ -669,8 +670,37 @@ describe('GET /api/fixtures', () => {
     expect(body.fixtures).toEqual([])
     expect(body.stale).toBe(true)
   })
+
+  it('uses the 90s live TTL instead of the 1h idle TTL once cached data shows a match in progress', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(0)
+
+    const liveFixture = {
+      fixture: { id: 1, date: '2026-07-02T00:00:00Z', status: { long: 'First Half', short: '1H' as const, elapsed: 10 } },
+      league: { round: 'Round of 16' },
+      teams: {
+        home: { id: 1, name: 'Team A', logo: '', winner: null },
+        away: { id: 2, name: 'Team B', logo: '', winner: null },
+      },
+      goals: { home: 0, away: 0 },
+    }
+    vi.mocked(fetchWorldCupFixtures).mockResolvedValue([liveFixture])
+
+    await GET()
+    expect(fetchWorldCupFixtures).toHaveBeenCalledTimes(1)
+
+    vi.setSystemTime(60 * 1000)
+    await GET()
+    expect(fetchWorldCupFixtures).toHaveBeenCalledTimes(1)
+
+    vi.setSystemTime(91 * 1000)
+    await GET()
+    expect(fetchWorldCupFixtures).toHaveBeenCalledTimes(2)
+  })
 })
 ```
+
+This last test is the one piece of wiring that neither Task 4's tests (which use a hardcoded TTL number, never `resolveTtl`) nor the two tests above (which both hit the idle-TTL branch on a cold, empty cache) actually exercise: that a *live* fixture in cache genuinely makes the next call use the 90s window instead of the 1h one. If `resolveTtl` or `isLive` ever silently broke (e.g. a future change to `ApiFixture`'s status shape), the two simpler tests above would keep passing while live-match detection quietly stopped working — this test is what would catch that.
 
 - [ ] **Step 2: Run test to verify it fails**
 
@@ -705,16 +735,19 @@ export async function GET() {
       updatedAt: result.updatedAt,
       stale: result.stale,
     })
-  } catch {
+  } catch (error) {
+    console.error('Failed to load fixtures, serving empty/stale response:', error)
     return NextResponse.json({ fixtures: [], updatedAt: null, stale: true })
   }
 }
 ```
 
+Note the `console.error` here: without it, a genuine bug (e.g. a future change accidentally breaking `resolveTtl`) and a legitimate upstream API outage would be indistinguishable in production — both silently produce the same 200 response. This is cheap observability, not a behavior change.
+
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `npx vitest run app/api/fixtures/route.test.ts`
-Expected: PASS (2 tests)
+Expected: PASS (3 tests)
 
 - [ ] **Step 5: Commit**
 

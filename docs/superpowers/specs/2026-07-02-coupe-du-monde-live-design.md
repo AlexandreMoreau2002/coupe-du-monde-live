@@ -22,6 +22,8 @@ C'est un cache "stale-while-revalidate" à la demande, pas un poll planifié —
 
 Les visiteurs du site ne consomment jamais directement ce quota — ils lisent le cache (voir polling client ci-dessous). Ce découplage (un cache partagé, plusieurs lecteurs) permet de servir un nombre illimité de visiteurs sans jamais dépasser le quota gratuit.
 
+**Limite acceptée** : au moment où un match démarre, le cache contient encore l'ancien état ("pas de match en cours") jusqu'à l'expiration naturelle du TTL idle (1h). Dans le pire cas, il peut donc s'écouler jusqu'à ~1h entre le coup d'envoi réel d'un match et le moment où le site détecte qu'un match est en cours et bascule sur le rafraîchissement 90s. C'est un compromis assumé pour rester sans cron/scheduler ; réduire ce délai (ex: comparer l'heure de coup d'envoi programmée à l'heure actuelle plutôt que de se fier uniquement au TTL) est une amélioration possible mais hors scope de cette itération.
+
 ## Stack technique
 
 - **Next.js (App Router, TypeScript)**, déployé sur Vercel (tier hobby/gratuit).
