@@ -840,7 +840,7 @@ export function BracketSlot({ position, team }: BracketSlotProps) {
   if (!team) {
     return (
       <g transform={`translate(${position.x}, ${position.y})`}>
-        <circle r={18} className="fill-none stroke-gray-600 stroke-dashed" strokeDasharray="4 3" />
+        <circle r={18} className="fill-none stroke-gray-600" strokeDasharray="4 3" />
       </g>
     )
   }
