@@ -12,12 +12,15 @@ Le visuel de référence (partagé par l'utilisateur) est un graphique prédicti
 
 Comparé à football-data.org (gratuit mais scores retardés, pas de vrai direct), API-Football fournit un vrai direct (rafraîchi côté fournisseur toutes les ~15s) mais plafonne le tier gratuit à 100 requêtes/jour.
 
-Ce quota est géré côté serveur uniquement, avec deux boucles de poll distinctes :
+Ce quota est géré côté serveur uniquement, via un seul cache ("fixtures") à durée de vie **dynamique** plutôt qu'un job cron séparé (Vercel Hobby limite les Cron Jobs à 1x/jour, incompatible avec un rafraîchissement de 90s) :
 
-- **Calendrier/bracket** (peu volatile) : rafraîchi 1x/heure. Sert à connaître les fixtures et à détecter si un match est en cours actuellement.
-- **Scores live** (volatile) : rafraîchi toutes les 90 secondes, **et uniquement s'il y a au moins un match en cours** d'après la boucle calendrier ci-dessus. Aucun poll live en dehors des créneaux de match.
+- Chaque requête vers notre route `/api/fixtures` vérifie si les données en cache contiennent un match actuellement en cours.
+- Si oui : le cache est considéré périmé après 90 secondes (prochain visiteur qui arrive après ce délai déclenche un nouvel appel à l'API externe).
+- Si non : le cache est considéré périmé après 1 heure.
 
-Les visiteurs du site ne consomment jamais directement ce quota — ils lisent le cache (voir polling client ci-dessous). Ce découplage (un poller, plusieurs lecteurs) permet de servir un nombre illimité de visiteurs sans jamais dépasser le quota gratuit.
+C'est un cache "stale-while-revalidate" à la demande, pas un poll planifié — s'il n'y a aucun visiteur, aucun appel n'est fait à l'API externe, ce qui est à la fois plus simple (pas de scheduler à surveiller) et plus économe en quota.
+
+Les visiteurs du site ne consomment jamais directement ce quota — ils lisent le cache (voir polling client ci-dessous). Ce découplage (un cache partagé, plusieurs lecteurs) permet de servir un nombre illimité de visiteurs sans jamais dépasser le quota gratuit.
 
 ## Stack technique
 
@@ -38,9 +41,10 @@ Les visiteurs du site ne consomment jamais directement ce quota — ils lisent l
                          │ lit le cache
 ┌───────────────────────▼─────────────────────────────────┐
 │  Backend Next.js (API routes)                              │
-│  - cache (fixtures + scores du tournoi)                      │
-│  - job de poll : fixtures 1x/h, scores live toutes les 90s   │
-│    (scores live uniquement si un match est en cours)         │
+│  - cache "fixtures" (bracket + live + calendrier partagent   │
+│    la même donnée en cache)                                  │
+│  - cache "stale-while-revalidate" : périmé après 90s si un   │
+│    match est en cours, sinon après 1h (pas de cron)          │
 └───────────────────────┬─────────────────────────────────┘
                          │ ~100 req/jour max (quota gratuit)
 ┌───────────────────────▼─────────────────────────────────┐
