@@ -4,6 +4,7 @@ import type { ApiFixture } from '@/lib/api-football/types'
 import { fetchWorldCupFixtures } from '@/lib/api-football/client'
 import { isLive } from '@/lib/api-football/types'
 import { getCached, peekCached } from '@/lib/cache'
+import { MOCK_FIXTURES } from '@/mock-data'
 
 const CACHE_KEY = 'fixtures'
 const LIVE_TTL_MS = 10 * 60 * 1000
@@ -16,6 +17,10 @@ function resolveTtl(): number {
 }
 
 export async function GET() {
+  if (process.env.USE_MOCK_DATA === 'true') {
+    return NextResponse.json({ fixtures: MOCK_FIXTURES, updatedAt: Date.now(), stale: false })
+  }
+
   try {
     const result = await getCached(CACHE_KEY, resolveTtl(), fetchWorldCupFixtures)
     return NextResponse.json({
