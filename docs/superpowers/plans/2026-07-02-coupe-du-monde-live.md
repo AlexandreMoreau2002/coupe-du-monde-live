@@ -1174,6 +1174,8 @@ git commit -m "feat: add /live page for in-progress matches"
 **Files:**
 - Create: `app/calendrier/page.tsx`
 
+`groupByDate` sorts fixtures within each day, and the render sorts the day-groups themselves (`.sort(([dayA], [dayB]) => dayA.localeCompare(dayB))`) before mapping: nothing upstream (the API response, the cache, `useFixtures`) guarantees fixtures arrive in chronological order, so without this explicit sort a page whose entire purpose is showing matches in date order could render days out of sequence depending on incidental API response ordering.
+
 - [ ] **Step 1: Implement the page**
 
 ```typescript
@@ -1192,6 +1194,11 @@ function groupByDate(fixtures: ApiFixture[]): Map<string, ApiFixture[]> {
     existing.push(fixture)
     groups.set(day, existing)
   }
+
+  for (const dayFixtures of groups.values()) {
+    dayFixtures.sort((a, b) => a.fixture.date.localeCompare(b.fixture.date))
+  }
+
   return groups
 }
 
@@ -1210,16 +1217,18 @@ export default function CalendrierPage() {
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      {Array.from(groups.entries()).map(([day, dayFixtures]) => (
-        <section key={day}>
-          <h2 className="mb-2 text-sm font-semibold uppercase text-gray-400">{day}</h2>
-          <div className="flex flex-col gap-3">
-            {dayFixtures.map((fixture) => (
-              <MatchCard key={fixture.fixture.id} fixture={fixture} />
-            ))}
-          </div>
-        </section>
-      ))}
+      {Array.from(groups.entries())
+        .sort(([dayA], [dayB]) => dayA.localeCompare(dayB))
+        .map(([day, dayFixtures]) => (
+          <section key={day}>
+            <h2 className="mb-2 text-sm font-semibold uppercase text-gray-400">{day}</h2>
+            <div className="flex flex-col gap-3">
+              {dayFixtures.map((fixture) => (
+                <MatchCard key={fixture.fixture.id} fixture={fixture} />
+              ))}
+            </div>
+          </section>
+        ))}
     </div>
   )
 }
