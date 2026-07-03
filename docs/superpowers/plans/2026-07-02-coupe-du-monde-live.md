@@ -1254,10 +1254,13 @@ git commit -m "feat: add /calendrier page grouped by date"
 - Modify: `app/globals.css`
 - Create: `.env.local.example`
 
+Nav links use `next/link`'s `Link`, not plain `<a>`: every page is a `'use client'` component driving a 30-second polling hook, so a plain `<a>` would force a full browser reload on every nav click (refetching the whole JS bundle, remounting the tree, restarting the polling `useEffect` from a blank/loading state). `Link` gives client-side navigation with no such reset.
+
 - [ ] **Step 1: Update the root layout with navigation**
 
 ```typescript
 import type { Metadata } from 'next'
+import Link from 'next/link'
 
 import './globals.css'
 
@@ -1271,9 +1274,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fr">
       <body className="bg-gray-950 text-gray-100">
         <nav className="flex gap-4 border-b border-gray-800 p-4">
-          <a href="/">Bracket</a>
-          <a href="/live">Live</a>
-          <a href="/calendrier">Calendrier</a>
+          <Link href="/">Bracket</Link>
+          <Link href="/live">Live</Link>
+          <Link href="/calendrier">Calendrier</Link>
         </nav>
         {children}
       </body>
