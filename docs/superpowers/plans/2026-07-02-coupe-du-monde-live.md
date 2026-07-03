@@ -978,6 +978,26 @@ git commit -m "feat: assemble bracket rings and connectors from fixtures"
 
 Note `contentClass="!h-full !w-full"` on `TransformComponent` below, alongside `wrapperClass`: `react-zoom-pan-pinch` renders two nested divs — an outer wrapper and an inner content div — and only the wrapper stretches to fill its parent by default. Without also sizing the inner content div, it collapses to the browser's default intrinsic size (a tiny ~300x300 box in the corner) regardless of the SVG's own `h-full w-full` classes, since those percentages have nothing real to resolve against. This was caught by actually loading the page in a browser, not by `tsc`/`eslint`/unit tests — none of those catch a CSS layout bug.
 
+- [ ] **Step 0: Add a shared `StatusScreen` component**
+
+**Create:** `components/StatusScreen.tsx`
+
+```typescript
+interface StatusScreenProps {
+  message: string
+}
+
+export function StatusScreen({ message }: StatusScreenProps) {
+  return (
+    <div className="flex h-screen w-full items-center justify-center bg-gray-950">
+      <p className="text-center text-gray-400">{message}</p>
+    </div>
+  )
+}
+```
+
+Full-height, dark-background, centered message — used for every loading/empty state across all three pages (home, `/live`, `/calendrier`). Extracted after the same "bare `<p>`, no background, no centering" visual defect was found and fixed twice independently (once here, once on `/live`) — a third occurrence on `/calendrier` would have meant fixing the identical bug a third time in three places.
+
 - [ ] **Step 1: Implement the page**
 
 ```typescript
@@ -986,17 +1006,14 @@ Note `contentClass="!h-full !w-full"` on `TransformComponent` below, alongside `
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch'
 
 import { Bracket } from '@/components/Bracket/Bracket'
+import { StatusScreen } from '@/components/StatusScreen'
 import { useFixtures } from '@/lib/hooks/useFixtures'
 
 export default function HomePage() {
   const { fixtures, loading } = useFixtures()
 
   if (loading) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center bg-gray-950">
-        <p className="text-center text-gray-400">Chargement du tableau...</p>
-      </div>
-    )
+    return <StatusScreen message="Chargement du tableau..." />
   }
 
   return (
@@ -1022,7 +1039,7 @@ Open `http://localhost:3000`. Expected: dark background, an SVG bracket renders 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add app/page.tsx
+git add components/StatusScreen.tsx app/page.tsx
 git commit -m "feat: render circular bracket on home page"
 ```
 
@@ -1114,6 +1131,7 @@ git commit -m "feat: add match card component"
 
 import { isLive } from '@/lib/api-football/types'
 import { MatchCard } from '@/components/MatchCard'
+import { StatusScreen } from '@/components/StatusScreen'
 import { useFixtures } from '@/lib/hooks/useFixtures'
 
 export default function LivePage() {
@@ -1121,11 +1139,11 @@ export default function LivePage() {
   const liveFixtures = fixtures.filter(isLive)
 
   if (loading) {
-    return <p className="p-8 text-center text-gray-400">Chargement...</p>
+    return <StatusScreen message="Chargement..." />
   }
 
   if (liveFixtures.length === 0) {
-    return <p className="p-8 text-center text-gray-400">Aucun match en cours pour le moment.</p>
+    return <StatusScreen message="Aucun match en cours pour le moment." />
   }
 
   return (
@@ -1163,6 +1181,7 @@ git commit -m "feat: add /live page for in-progress matches"
 
 import type { ApiFixture } from '@/lib/api-football/types'
 import { MatchCard } from '@/components/MatchCard'
+import { StatusScreen } from '@/components/StatusScreen'
 import { useFixtures } from '@/lib/hooks/useFixtures'
 
 function groupByDate(fixtures: ApiFixture[]): Map<string, ApiFixture[]> {
@@ -1182,11 +1201,11 @@ export default function CalendrierPage() {
   const groups = groupByDate(upcoming)
 
   if (loading) {
-    return <p className="p-8 text-center text-gray-400">Chargement...</p>
+    return <StatusScreen message="Chargement..." />
   }
 
   if (upcoming.length === 0) {
-    return <p className="p-8 text-center text-gray-400">Aucun match à venir pour le moment.</p>
+    return <StatusScreen message="Aucun match à venir pour le moment." />
   }
 
   return (

@@ -3,17 +3,14 @@
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch'
 
 import { Bracket } from '@/components/Bracket/Bracket'
+import { StatusScreen } from '@/components/StatusScreen'
 import { useFixtures } from '@/lib/hooks/useFixtures'
 
 export default function HomePage() {
   const { fixtures, loading } = useFixtures()
 
   if (loading) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center bg-gray-950">
-        <p className="text-center text-gray-400">Chargement du tableau...</p>
-      </div>
-    )
+    return <StatusScreen message="Chargement du tableau..." />
   }
 
   return (

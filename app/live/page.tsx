@@ -2,6 +2,7 @@
 
 import { isLive } from '@/lib/api-football/types'
 import { MatchCard } from '@/components/MatchCard'
+import { StatusScreen } from '@/components/StatusScreen'
 import { useFixtures } from '@/lib/hooks/useFixtures'
 
 export default function LivePage() {
@@ -9,11 +10,11 @@ export default function LivePage() {
   const liveFixtures = fixtures.filter(isLive)
 
   if (loading) {
-    return <p className="p-8 text-center text-gray-400">Chargement...</p>
+    return <StatusScreen message="Chargement..." />
   }
 
   if (liveFixtures.length === 0) {
-    return <p className="p-8 text-center text-gray-400">Aucun match en cours pour le moment.</p>
+    return <StatusScreen message="Aucun match en cours pour le moment." />
   }
 
   return (
