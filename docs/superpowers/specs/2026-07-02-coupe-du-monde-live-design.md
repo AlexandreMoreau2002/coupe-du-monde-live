@@ -12,17 +12,19 @@ Le visuel de référence (partagé par l'utilisateur) est un graphique prédicti
 
 Comparé à football-data.org (gratuit mais scores retardés, pas de vrai direct), API-Football fournit un vrai direct (rafraîchi côté fournisseur toutes les ~15s) mais plafonne le tier gratuit à 100 requêtes/jour.
 
-Ce quota est géré côté serveur uniquement, via un seul cache ("fixtures") à durée de vie **dynamique** plutôt qu'un job cron séparé (Vercel Hobby limite les Cron Jobs à 1x/jour, incompatible avec un rafraîchissement de 90s) :
+Ce quota est géré côté serveur uniquement, via un seul cache ("fixtures") à durée de vie **dynamique** plutôt qu'un job cron séparé (Vercel Hobby limite les Cron Jobs à 1x/jour, incompatible avec un rafraîchissement rapide) :
 
 - Chaque requête vers notre route `/api/fixtures` vérifie si les données en cache contiennent un match actuellement en cours.
-- Si oui : le cache est considéré périmé après 90 secondes (prochain visiteur qui arrive après ce délai déclenche un nouvel appel à l'API externe).
+- Si oui : le cache est considéré périmé après 10 minutes (prochain visiteur qui arrive après ce délai déclenche un nouvel appel à l'API externe).
 - Si non : le cache est considéré périmé après 1 heure.
 
 C'est un cache "stale-while-revalidate" à la demande, pas un poll planifié — s'il n'y a aucun visiteur, aucun appel n'est fait à l'API externe, ce qui est à la fois plus simple (pas de scheduler à surveiller) et plus économe en quota.
 
 Les visiteurs du site ne consomment jamais directement ce quota — ils lisent le cache (voir polling client ci-dessous). Ce découplage (un cache partagé, plusieurs lecteurs) permet de servir un nombre illimité de visiteurs sans jamais dépasser le quota gratuit.
 
-**Limite acceptée** : au moment où un match démarre, le cache contient encore l'ancien état ("pas de match en cours") jusqu'à l'expiration naturelle du TTL idle (1h). Dans le pire cas, il peut donc s'écouler jusqu'à ~1h entre le coup d'envoi réel d'un match et le moment où le site détecte qu'un match est en cours et bascule sur le rafraîchissement 90s. C'est un compromis assumé pour rester sans cron/scheduler ; réduire ce délai (ex: comparer l'heure de coup d'envoi programmée à l'heure actuelle plutôt que de se fier uniquement au TTL) est une amélioration possible mais hors scope de cette itération.
+**Pourquoi 10 minutes et pas plus court** : avec un rafraîchissement de 90s initialement envisagé, un seul match de ~2h génère déjà ~80 appels — largement suffisant pour épuiser le quota de 100/jour à lui seul. Or `/api/fixtures` rafraîchit *toutes* les données du tournoi (pas seulement les matchs du bracket à élimination directe), donc en phase de poules, avec plusieurs matchs qui se chevauchent sur une journée, un TTL de 90s dépasserait le quota gratuit en une seule journée chargée. À 10 minutes, un match ne coûte plus qu'environ 12 appels, et même une journée avec 4 matchs qui se chevauchent reste largement sous la barre des 100 requêtes. Compromis assumé : moins réactif qu'un vrai direct seconde par seconde, mais un score de foot ne change pas si souvent que ça — 10 minutes reste largement "en direct" à l'échelle d'un match.
+
+**Limite acceptée** : au moment où un match démarre, le cache contient encore l'ancien état ("pas de match en cours") jusqu'à l'expiration naturelle du TTL idle (1h). Dans le pire cas, il peut donc s'écouler jusqu'à ~1h entre le coup d'envoi réel d'un match et le moment où le site détecte qu'un match est en cours et bascule sur le rafraîchissement 10 minutes. C'est un compromis assumé pour rester sans cron/scheduler ; réduire ce délai (ex: comparer l'heure de coup d'envoi programmée à l'heure actuelle plutôt que de se fier uniquement au TTL) est une amélioration possible mais hors scope de cette itération.
 
 ## Stack technique
 
@@ -45,7 +47,7 @@ Les visiteurs du site ne consomment jamais directement ce quota — ils lisent l
 │  Backend Next.js (API routes)                              │
 │  - cache "fixtures" (bracket + live + calendrier partagent   │
 │    la même donnée en cache)                                  │
-│  - cache "stale-while-revalidate" : périmé après 90s si un   │
+│  - cache "stale-while-revalidate" : périmé après 10min si un │
 │    match est en cours, sinon après 1h (pas de cron)          │
 └───────────────────────┬─────────────────────────────────┘
                          │ ~100 req/jour max (quota gratuit)

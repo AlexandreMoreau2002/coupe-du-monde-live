@@ -40,7 +40,7 @@ describe('GET /api/fixtures', () => {
     expect(body.stale).toBe(true)
   })
 
-  it('uses the 90s live TTL instead of the 1h idle TTL once cached data shows a match in progress', async () => {
+  it('uses the 10min live TTL instead of the 1h idle TTL once cached data shows a match in progress', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(0)
 
@@ -58,11 +58,11 @@ describe('GET /api/fixtures', () => {
     await GET()
     expect(fetchWorldCupFixtures).toHaveBeenCalledTimes(1)
 
-    vi.setSystemTime(60 * 1000)
+    vi.setSystemTime(5 * 60 * 1000)
     await GET()
     expect(fetchWorldCupFixtures).toHaveBeenCalledTimes(1)
 
-    vi.setSystemTime(91 * 1000)
+    vi.setSystemTime(10 * 60 * 1000 + 1000)
     await GET()
     expect(fetchWorldCupFixtures).toHaveBeenCalledTimes(2)
   })

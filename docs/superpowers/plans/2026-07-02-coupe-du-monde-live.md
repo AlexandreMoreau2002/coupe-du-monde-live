@@ -4,7 +4,7 @@
 
 **Goal:** Build a Next.js site with a circular knockout-bracket home page (FIFA World Cup 2026, real data), plus `/live` and `/calendrier` pages, backed by a self-refreshing cache in front of the API-Football free tier.
 
-**Architecture:** Single Next.js (App Router, TypeScript) app. One server-side cache entry ("fixtures") backs everything: an API route lazily refreshes it from API-Football — every 90s if a match is currently in progress, otherwise every hour — so visitor traffic never touches the external API directly and no cron/scheduler is needed. The three pages are client components that poll that one internal route every 30s and each render a different view of the same fixture list (bracket / in-progress / upcoming).
+**Architecture:** Single Next.js (App Router, TypeScript) app. One server-side cache entry ("fixtures") backs everything: an API route lazily refreshes it from API-Football — every 10 minutes if a match is currently in progress, otherwise every hour — so visitor traffic never touches the external API directly and no cron/scheduler is needed. The three pages are client components that poll that one internal route every 30s and each render a different view of the same fixture list (bracket / in-progress / upcoming).
 
 **Tech Stack:** Next.js 15 (App Router) + TypeScript + Tailwind CSS, `react-zoom-pan-pinch` for the bracket's pinch/pan/zoom, Vitest for unit tests, API-Football (api-sports.io) v3 as the data source.
 
@@ -12,7 +12,7 @@
 
 ## Important implementation notes (read before starting)
 
-**Why no cron job.** Vercel's Hobby (free) plan restricts Cron Jobs to once per day — far too infrequent for a 90-second live-score refresh. Instead of fighting that limit or adding a paid plan / third-party scheduler, the `/api/fixtures` route itself decides on every request whether its cached data is stale enough to refetch (a "lazy" or "stale-while-revalidate" cache, see Task 4). This also means: if nobody is visiting the site, nothing polls the external API at all — a good fit for a hobby project's free quota.
+**Why no cron job.** Vercel's Hobby (free) plan restricts Cron Jobs to once per day — far too infrequent for a fast live-score refresh. Instead of fighting that limit or adding a paid plan / third-party scheduler, the `/api/fixtures` route itself decides on every request whether its cached data is stale enough to refetch (a "lazy" or "stale-while-revalidate" cache, see Task 4). This also means: if nobody is visiting the site, nothing polls the external API at all — a good fit for a hobby project's free quota.
 
 **Bracket connector limitation (disclose, don't hide).** API-Football's fixtures endpoint returns each match's `round` (e.g. `"Round of 16"`) and teams, but does **not** return an explicit bracket-tree link saying "this match's winner plays in that next match". This plan orders fixtures **within a round** by kickoff date and pairs consecutive matches (slot `2i` and `2i+1` feed slot `i` of the next round) to draw connector lines. This is the standard approach used when building bracket visuals from this API, and it is correct as long as the API returns fixtures for a round in a stable order — but it is an assumption, not a guarantee from the API contract. If it's ever visibly wrong once real Round-of-32 data is in (wrong pairing of lines, not wrong scores/teams), that's a follow-up fix to the pairing function in Task 3, not a sign the whole approach is broken.
 
@@ -671,7 +671,7 @@ describe('GET /api/fixtures', () => {
     expect(body.stale).toBe(true)
   })
 
-  it('uses the 90s live TTL instead of the 1h idle TTL once cached data shows a match in progress', async () => {
+  it('uses the 10min live TTL instead of the 1h idle TTL once cached data shows a match in progress', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(0)
 
@@ -700,7 +700,7 @@ describe('GET /api/fixtures', () => {
 })
 ```
 
-This last test is the one piece of wiring that neither Task 4's tests (which use a hardcoded TTL number, never `resolveTtl`) nor the two tests above (which both hit the idle-TTL branch on a cold, empty cache) actually exercise: that a *live* fixture in cache genuinely makes the next call use the 90s window instead of the 1h one. If `resolveTtl` or `isLive` ever silently broke (e.g. a future change to `ApiFixture`'s status shape), the two simpler tests above would keep passing while live-match detection quietly stopped working — this test is what would catch that.
+This last test is the one piece of wiring that neither Task 4's tests (which use a hardcoded TTL number, never `resolveTtl`) nor the two tests above (which both hit the idle-TTL branch on a cold, empty cache) actually exercise: that a *live* fixture in cache genuinely makes the next call use the 10-minute window instead of the 1h one. If `resolveTtl` or `isLive` ever silently broke (e.g. a future change to `ApiFixture`'s status shape), the two simpler tests above would keep passing while live-match detection quietly stopped working — this test is what would catch that.
 
 - [ ] **Step 2: Run test to verify it fails**
 
@@ -718,7 +718,7 @@ import { isLive } from '@/lib/api-football/types'
 import { getCached, peekCached } from '@/lib/cache'
 
 const CACHE_KEY = 'fixtures'
-const LIVE_TTL_MS = 90 * 1000
+const LIVE_TTL_MS = 10 * 60 * 1000
 const IDLE_TTL_MS = 60 * 60 * 1000
 
 function resolveTtl(): number {

@@ -6,7 +6,7 @@ import { isLive } from '@/lib/api-football/types'
 import { getCached, peekCached } from '@/lib/cache'
 
 const CACHE_KEY = 'fixtures'
-const LIVE_TTL_MS = 90 * 1000
+const LIVE_TTL_MS = 10 * 60 * 1000
 const IDLE_TTL_MS = 60 * 60 * 1000
 
 function resolveTtl(): number {
