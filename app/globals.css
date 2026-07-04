@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+:root {
+  --background: #070706;
+  --foreground: #f0ece4;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--background); color: var(--foreground); }
+body { font-family: var(--font-inter), sans-serif; }
+
+.site-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 28px;
+  border-bottom: 1px solid rgb(201 164 132 / 10%);
+}
+
+.font-display { font-family: var(--font-display), sans-serif; }
+
+.world-cup-pulse {
+  box-shadow: 0 0 8px rgb(201 164 132 / 80%);
+  animation: world-cup-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes world-cup-pulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: 1; }
+}
+
+@media (max-width: 600px) {
+  .site-header { padding: 10px 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-cup-pulse { animation: none; }
+}
