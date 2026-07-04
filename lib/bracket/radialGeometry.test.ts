@@ -75,6 +75,21 @@ describe('buildRadialBracket', () => {
     expect(output.connections[1].state).toBe('pending')
   })
 
+  it('preserves the provider bracket order instead of regrouping fixtures by kickoff time', () => {
+    const fixtures = Array.from({ length: 16 }, (_, index) => fixture(index + 1))
+    fixtures[0].fixture.date = '2026-07-02T20:00:00Z'
+    fixtures[1].fixture.date = '2026-07-01T16:00:00Z'
+
+    const output = buildRadialBracket(fixtures)
+
+    expect(output.teams.slice(0, 4).map((team) => team.name)).toEqual([
+      'Home 1',
+      'Away 1',
+      'Home 2',
+      'Away 2',
+    ])
+  })
+
   it('returns an empty tree until all 16 Round-of-32 fixtures are available', () => {
     expect(buildRadialBracket([fixture(1)]).teams).toEqual([])
     expect(buildRadialBracket([fixture(1)]).connections).toEqual([])

@@ -28,7 +28,7 @@ Les anneaux de référence sont visibles mais discrets. Le centre utilise deux c
 
 Le tableau `TEAMS_R32` du handoff n'est pas intégré : il contient une photographie statique et ne doit jamais devenir une source de vérité.
 
-Le bracket est construit depuis les `ApiFixture[]` déjà reçues par `useFixtures`. Un adaptateur pur extrait les 16 fixtures `Round of 32`, les trie suivant la règle de bracket disponible dans le projet, puis produit 32 slots consécutifs `home`, `away`. Le logo vient de `ApiTeam.logo` ; aucun appel à `flagcdn` n'est ajouté.
+Le bracket est construit depuis les `ApiFixture[]` déjà reçues par `useFixtures`. Un adaptateur pur extrait les 16 fixtures `Round of 32` dans l'ordre de bracket fourni par la source, puis produit 32 slots consécutifs `home`, `away`. Il ne retrie jamais les fixtures par date : des horaires identiques ou entrelacés mélangeraient les branches de matchs distincts. Le logo vient de `ApiTeam.logo` ; aucun appel à `flagcdn` n'est ajouté.
 
 L'état d'une équipe est dérivé du match :
 
@@ -38,7 +38,7 @@ L'état d'une équipe est dérivé du match :
 
 Les tours intérieurs utilisent les fixtures réellement disponibles pour déterminer si une branche est active, en attente ou éliminée. L'absence de fixtures futures produit des connexions en attente, jamais des résultats inventés.
 
-Limite conservée : l'API ne fournit pas de lien explicite entre les matchs. L'ordre chronologique à l'intérieur de chaque tour reste l'heuristique actuelle. La géométrie ne doit pas masquer cette limite.
+Limite conservée : l'API ne fournit pas de lien explicite entre les matchs. L'ordre stable retourné par la source reste donc l'heuristique de rattachement entre les tours. La géométrie ne doit pas masquer cette limite.
 
 ## Style
 

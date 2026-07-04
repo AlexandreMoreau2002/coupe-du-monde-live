@@ -59,9 +59,7 @@ function teamState(team: ApiTeam, fixture: ApiFixture): BracketState {
 }
 
 function roundFixtures(fixtures: ApiFixture[], round: string): ApiFixture[] {
-  return fixtures
-    .filter((fixture) => fixture.league.round === round)
-    .sort((left, right) => left.fixture.date.localeCompare(right.fixture.date))
+  return fixtures.filter((fixture) => fixture.league.round === round)
 }
 
 function matchState(fixture: ApiFixture | undefined): BracketState {

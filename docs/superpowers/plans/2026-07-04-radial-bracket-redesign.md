@@ -18,7 +18,7 @@
 
 - [ ] Write failing tests for `toXY`, round angles, `arcPath`, 32-slot extraction, winner classification, and the expected connection counts `32/16/8/4/2`.
 - [ ] Run `npx vitest run lib/bracket/radialGeometry.test.ts` and confirm RED because the module is missing.
-- [ ] Implement the pure geometry using center `(450,450)`, radii `408/330/258/192/128`, 11.25° team spacing, API fixture logos, chronological round ordering, and `qualified|pending|eliminated` states.
+- [ ] Implement the pure geometry using center `(450,450)`, radii `408/330/258/192/128`, 11.25° team spacing, API fixture logos, provider bracket ordering without a kickoff-time sort, and `qualified|pending|eliminated` states.
 - [ ] Reject malformed Round-of-32 input by returning an empty bracket rather than falling back to static teams.
 - [ ] Run the focused test and confirm GREEN.
 - [ ] Commit with `feat: build radial bracket geometry from fixtures`.
