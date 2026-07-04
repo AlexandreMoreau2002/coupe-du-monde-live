@@ -29,6 +29,14 @@ function fixture(id: number, winner: 'home' | 'away' | null = 'home'): ApiFixtur
   }
 }
 
+function nextFixture(id: number, home: ApiFixture, away: ApiFixture): ApiFixture {
+  const result = fixture(id, null)
+  result.league.round = 'Round of 16'
+  result.teams.home = home.teams.home
+  result.teams.away = away.teams.home
+  return result
+}
+
 describe('radial geometry', () => {
   it('places zero degrees at the top and advances clockwise', () => {
     expect(toXY(RADII.teams, 0)).toEqual([450, 42])
@@ -87,6 +95,28 @@ describe('buildRadialBracket', () => {
       'Away 1',
       'Home 2',
       'Away 2',
+    ])
+  })
+
+  it('reconstructs the outer bracket order from the published next-round matchups', () => {
+    const round32 = Array.from({ length: 16 }, (_, index) => fixture(index + 1))
+    const providerOrder = [round32[0], round32[2], round32[1], ...round32.slice(3)]
+    const round16 = [
+      nextFixture(101, round32[0], round32[1]),
+      nextFixture(102, round32[2], round32[3]),
+      nextFixture(103, round32[4], round32[5]),
+      nextFixture(104, round32[6], round32[7]),
+      nextFixture(105, round32[8], round32[9]),
+      nextFixture(106, round32[10], round32[11]),
+      nextFixture(107, round32[12], round32[13]),
+      nextFixture(108, round32[14], round32[15]),
+    ]
+
+    const output = buildRadialBracket([...providerOrder, ...round16])
+
+    expect(output.teams.slice(0, 8).map((team) => team.name)).toEqual([
+      'Home 1', 'Away 1', 'Home 2', 'Away 2',
+      'Home 3', 'Away 3', 'Home 4', 'Away 4',
     ])
   })
 

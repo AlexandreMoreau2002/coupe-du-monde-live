@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/api-football/client', () => ({
+vi.mock('@/lib/football-data/client', () => ({
   fetchWorldCupFixtures: vi.fn(),
 }))
 
-import { fetchWorldCupFixtures } from '@/lib/api-football/client'
+import { fetchWorldCupFixtures } from '@/lib/football-data/client'
 import { __resetCacheForTests } from '@/lib/cache'
 import { GET } from './route'
 

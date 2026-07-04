@@ -1,5 +1,7 @@
 # Football-data.org Migration Implementation Plan
 
+> **Réalisé le 4 juillet 2026.** Le client football-data.org, la normalisation, le branchement de route et la configuration ont été implémentés. Une requête réelle a retourné 104 fixtures 2026. Le bracket rattache désormais les R32 aux affiches R16 publiées afin de reconstruire l'ordre réel des branches.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace API-Football with football-data.org for World Cup 2026 fixtures while preserving the application's internal fixture contract, cache, mocks, and UI.

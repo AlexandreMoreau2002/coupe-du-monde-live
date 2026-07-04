@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 
 import type { ApiFixture } from '@/lib/api-football/types'
-import { fetchWorldCupFixtures } from '@/lib/api-football/client'
 import { isLive } from '@/lib/api-football/types'
+import { fetchWorldCupFixtures } from '@/lib/football-data/client'
 import { getCached, peekCached } from '@/lib/cache'
 import { MOCK_FIXTURES } from '@/mock-data'
 

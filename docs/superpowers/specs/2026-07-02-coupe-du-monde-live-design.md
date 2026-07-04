@@ -2,6 +2,8 @@
 
 > **Mise à jour du 4 juillet 2026 — bracket radial.** La home utilise désormais un arbre radial SVG `900×900` : 32 équipes en périphérie, connexions arc-puis-radiale jusqu'à la finale, palette graphite/or `#C9A484`, halo central, états qualifié/à venir/éliminé et header/footer responsive. Le rendu reste alimenté exclusivement par les fixtures ; les équipes statiques du prototype de design ne sont pas utilisées. Voir `docs/superpowers/specs/2026-07-04-radial-bracket-redesign.md`.
 
+> **Mise à jour du 4 juillet 2026 — fournisseur.** football-data.org remplace API-Football, dont le forfait gratuit exclut la saison 2026. Le serveur appelle `/v4/competitions/WC/matches?season=2026` avec `X-Auth-Token`, normalise les phases/statuts vers `ApiFixture` et conserve exactement le cache 10 min/1 h. La variable privée est `FOOTBALL_DATA_API_KEY`. Voir `docs/superpowers/specs/2026-07-03-football-data-migration-design.md`.
+
 ## Contexte et objectif
 
 Site public pour suivre en direct la Coupe du Monde 2026 : une home page reprenant le style d'un bracket circulaire (fond sombre, anneaux concentriques, drapeaux des équipes, trophée doré au centre, lignes colorées tracant le chemin vers la finale), plus des pages dédiées aux matchs en cours et à venir.

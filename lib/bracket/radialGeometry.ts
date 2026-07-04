@@ -67,8 +67,29 @@ function matchState(fixture: ApiFixture | undefined): BracketState {
   return 'qualified'
 }
 
+function orderFromNextRound(fixtures: ApiFixture[], nextRound: ApiFixture[]): ApiFixture[] {
+  if (nextRound.length * 2 !== fixtures.length) return fixtures
+
+  const ordered: ApiFixture[] = []
+  const used = new Set<number>()
+  for (const nextFixture of nextRound) {
+    for (const nextTeam of [nextFixture.teams.home, nextFixture.teams.away]) {
+      const source = fixtures.find((fixture) =>
+        !used.has(fixture.fixture.id)
+        && [fixture.teams.home, fixture.teams.away].some((team) => team.id === nextTeam.id && team.winner === true)
+      )
+      if (source) {
+        ordered.push(source)
+        used.add(source.fixture.id)
+      }
+    }
+  }
+  return ordered.length === fixtures.length ? ordered : fixtures
+}
+
 export function buildRadialBracket(fixtures: ApiFixture[]): RadialBracket {
-  const round32 = roundFixtures(fixtures, 'Round of 32')
+  const round16 = roundFixtures(fixtures, 'Round of 16')
+  const round32 = orderFromNextRound(roundFixtures(fixtures, 'Round of 32'), round16)
   if (round32.length !== 16) return { teams: [], connections: [] }
 
   const teams = round32.flatMap((fixture) => [fixture.teams.home, fixture.teams.away]).map((team, index) => {
@@ -78,7 +99,6 @@ export function buildRadialBracket(fixtures: ApiFixture[]): RadialBracket {
     return { id: team.id, name: team.name, logo: team.logo, angle, x, y, state: teamState(team, fixture) }
   })
 
-  const round16 = roundFixtures(fixtures, 'Round of 16')
   const quarterFinals = roundFixtures(fixtures, 'Quarter-finals')
   const semiFinals = roundFixtures(fixtures, 'Semi-finals')
   const connections: RadialConnection[] = []
