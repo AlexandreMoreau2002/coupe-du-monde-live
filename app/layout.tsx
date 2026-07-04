@@ -1,7 +1,11 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { Inter, Josefin_Sans } from 'next/font/google'
 
+import { SiteHeader } from '@/components/SiteHeader'
 import './globals.css'
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
+const josefinSans = Josefin_Sans({ subsets: ['latin'], variable: '--font-display' })
 
 export const metadata: Metadata = {
   title: 'Coupe du Monde Live',
@@ -10,13 +14,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
-      <body className="bg-gray-950 text-gray-100">
-        <nav className="flex gap-4 border-b border-gray-800 p-4">
-          <Link href="/">Bracket</Link>
-          <Link href="/live">Live</Link>
-          <Link href="/calendrier">Calendrier</Link>
-        </nav>
+    <html lang="fr" className={`${inter.variable} ${josefinSans.variable}`}>
+      <body className="flex min-h-dvh flex-col bg-[#070706] text-[#f0ece4]">
+        <SiteHeader />
         {children}
       </body>
     </html>

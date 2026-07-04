@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest'
+
+import type { ApiFixture } from '@/lib/api-football/types'
+import {
+  RADII,
+  arcPath,
+  buildRadialBracket,
+  qfAngle,
+  r16Angle,
+  r32Angle,
+  sfAngle,
+  teamAngle,
+  toXY,
+} from './radialGeometry'
+
+function fixture(id: number, winner: 'home' | 'away' | null = 'home'): ApiFixture {
+  return {
+    fixture: {
+      id,
+      date: `2026-06-${String(id).padStart(2, '0')}T18:00:00Z`,
+      status: { long: winner ? 'Match Finished' : 'Not Started', short: winner ? 'FT' : 'NS', elapsed: winner ? 90 : null },
+    },
+    league: { round: 'Round of 32' },
+    teams: {
+      home: { id: id * 2, name: `Home ${id}`, logo: `/home-${id}.png`, winner: winner === null ? null : winner === 'home' },
+      away: { id: id * 2 + 1, name: `Away ${id}`, logo: `/away-${id}.png`, winner: winner === null ? null : winner === 'away' },
+    },
+    goals: { home: winner === null ? null : 1, away: winner === null ? null : 0 },
+  }
+}
+
+describe('radial geometry', () => {
+  it('places zero degrees at the top and advances clockwise', () => {
+    expect(toXY(RADII.teams, 0)).toEqual([450, 42])
+    expect(toXY(RADII.teams, 90)).toEqual([858, 450])
+  })
+
+  it('centres every round on its source cluster', () => {
+    expect(teamAngle(1)).toBe(11.25)
+    expect(r32Angle(0)).toBe(5.625)
+    expect(r16Angle(0)).toBe(16.875)
+    expect(qfAngle(0)).toBe(39.375)
+    expect(sfAngle(0)).toBe(84.375)
+  })
+
+  it('creates an arc followed by an inward radial segment', () => {
+    expect(arcPath(RADII.teams, 0, RADII.r32, r32Angle(0))).toContain(`A${RADII.teams},${RADII.teams}`)
+    expect(arcPath(RADII.teams, 0, RADII.r32, 0)).toBe('M450.00,42.00 L450.00,120.00')
+  })
+})
+
+describe('buildRadialBracket', () => {
+  it('builds 32 ordered team slots and the complete radial tree', () => {
+    const output = buildRadialBracket(Array.from({ length: 16 }, (_, index) => fixture(index + 1)))
+
+    expect(output.teams).toHaveLength(32)
+    expect(output.teams[0]).toMatchObject({ name: 'Home 1', logo: '/home-1.png', state: 'qualified' })
+    expect(output.teams[1]).toMatchObject({ name: 'Away 1', state: 'eliminated' })
+    expect(output.connections).toHaveLength(62)
+    expect(output.connections.filter((connection) => connection.level === 'team')).toHaveLength(32)
+    expect(output.connections.filter((connection) => connection.level === 'r32')).toHaveLength(16)
+    expect(output.connections.filter((connection) => connection.level === 'r16')).toHaveLength(8)
+    expect(output.connections.filter((connection) => connection.level === 'qf')).toHaveLength(4)
+    expect(output.connections.filter((connection) => connection.level === 'sf')).toHaveLength(2)
+  })
+
+  it('keeps unplayed teams and their branches pending', () => {
+    const fixtures = Array.from({ length: 16 }, (_, index) => fixture(index + 1))
+    fixtures[0] = fixture(1, null)
+    const output = buildRadialBracket(fixtures)
+
+    expect(output.teams[0].state).toBe('pending')
+    expect(output.teams[1].state).toBe('pending')
+    expect(output.connections[0].state).toBe('pending')
+    expect(output.connections[1].state).toBe('pending')
+  })
+
+  it('returns an empty tree until all 16 Round-of-32 fixtures are available', () => {
+    expect(buildRadialBracket([fixture(1)]).teams).toEqual([])
+    expect(buildRadialBracket([fixture(1)]).connections).toEqual([])
+  })
+})

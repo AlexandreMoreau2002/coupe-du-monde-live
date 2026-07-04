@@ -1,66 +1,57 @@
 'use client'
 
-import { BRACKET_ROUNDS, ringIndexForRound } from '@/lib/bracket/rounds'
-import { pairSlotForNextRound, slotPosition } from '@/lib/bracket/layout'
 import type { ApiFixture } from '@/lib/api-football/types'
-import { BracketConnector } from './BracketConnector'
+import { CENTER, RADII, buildRadialBracket } from '@/lib/bracket/radialGeometry'
 import { BracketSlot } from './BracketSlot'
 
-const QUADRANT_COLORS = ['#e11d48', '#eab308', '#22c55e', '#3b82f6']
+const GUIDE_RINGS = [
+  { radius: RADII.r32, label: 'HUITIÈMES' },
+  { radius: RADII.r16, label: 'QUARTS' },
+  { radius: RADII.qf, label: 'DEMIES' },
+  { radius: RADII.sf, label: 'FINALE' },
+]
 
 interface BracketProps {
   fixtures: ApiFixture[]
 }
 
-function fixturesByRing(fixtures: ApiFixture[]): ApiFixture[][] {
-  const rings: ApiFixture[][] = BRACKET_ROUNDS.map(() => [])
-
-  for (const fixture of fixtures) {
-    const ringIndex = ringIndexForRound(fixture.league.round)
-    if (ringIndex === null) continue
-    rings[ringIndex].push(fixture)
-  }
-
-  for (const ring of rings) {
-    ring.sort((a, b) => a.fixture.date.localeCompare(b.fixture.date))
-  }
-
-  return rings
-}
-
 export function Bracket({ fixtures }: BracketProps) {
-  const rings = fixturesByRing(fixtures)
+  const bracket = buildRadialBracket(fixtures)
 
   return (
-    <svg viewBox="-450 -450 900 900" className="h-full w-full">
-      <circle r={40} className="fill-yellow-500" />
-      {rings.map((ring, ringIndex) =>
-        ring.flatMap((fixture, slotIndex) => {
-          const slotCount = ring.length * 2
-          const homePos = slotPosition(ringIndex, slotIndex * 2, slotCount)
-          const awayPos = slotPosition(ringIndex, slotIndex * 2 + 1, slotCount)
-          const quadrant = Math.floor((slotIndex / ring.length) * QUADRANT_COLORS.length)
-          const color = QUADRANT_COLORS[quadrant] ?? QUADRANT_COLORS[0]
+    <svg viewBox="0 0 900 900" className="h-full w-full overflow-visible" role="img" aria-label="Tableau radial de la Coupe du monde 2026">
+      <defs>
+        <radialGradient id="wc-background"><stop offset="0%" stopColor="#16100a"/><stop offset="55%" stopColor="#0d0c0a"/><stop offset="100%" stopColor="#070706"/></radialGradient>
+        <radialGradient id="wc-center-glow"><stop offset="0%" stopColor="#c9a484" stopOpacity=".38"/><stop offset="40%" stopColor="#c9a484" stopOpacity=".08"/><stop offset="100%" stopColor="#c9a484" stopOpacity="0"/></radialGradient>
+        <filter id="line-glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.5"/></filter>
+        <filter id="center-glow" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="9"/></filter>
+      </defs>
 
-          const nextRing = rings[ringIndex + 1]
-          const connectors = nextRing && nextRing.length > 0
-            ? [
-                <BracketConnector
-                  key={`${fixture.fixture.id}-connector`}
-                  from={homePos}
-                  to={slotPosition(ringIndex + 1, pairSlotForNextRound(slotIndex), nextRing.length)}
-                  color={color}
-                />,
-              ]
-            : []
+      <circle cx={CENTER} cy={CENTER} r="449" fill="url(#wc-background)"/>
+      <circle cx={CENTER} cy={CENTER} r="170" fill="url(#wc-center-glow)"/>
+      <circle cx={CENTER} cy={CENTER} r="440" fill="none" stroke="#c9a484" strokeOpacity=".05"/>
 
-          return [
-            <BracketSlot key={`${fixture.fixture.id}-home`} position={homePos} team={fixture.teams.home} />,
-            <BracketSlot key={`${fixture.fixture.id}-away`} position={awayPos} team={fixture.teams.away} />,
-            ...connectors,
-          ]
-        })
-      )}
+      {GUIDE_RINGS.map(({ radius, label }) => (
+        <g key={label}>
+          <circle cx={CENTER} cy={CENTER} r={radius} fill="none" stroke="#171714" strokeWidth=".55"/>
+          <text x={CENTER} y={CENTER - radius - 8} textAnchor="middle" className="fill-[#252522] text-[7px] tracking-[.17em]">{label}</text>
+        </g>
+      ))}
+
+      {bracket.connections.filter(({ state }) => state === 'eliminated').map(({ d }, index) => <path key={`inactive-${index}`} d={d} fill="none" stroke="#181816" strokeWidth=".65" strokeLinecap="round"/>)}
+      {bracket.connections.filter(({ state }) => state === 'pending').map(({ d }, index) => <path key={`pending-${index}`} d={d} fill="none" stroke="#2b2b28" strokeWidth=".9" strokeLinecap="round" strokeDasharray="3 4"/>)}
+      {bracket.connections.filter(({ state }) => state === 'qualified').map(({ d }, index) => <path key={`glow-${index}`} d={d} fill="none" stroke="#c9a484" strokeWidth="3" strokeLinecap="round" opacity=".14" filter="url(#line-glow)"/>)}
+      {bracket.connections.filter(({ state }) => state === 'qualified').map(({ d }, index) => <path key={`active-${index}`} d={d} fill="none" stroke="#c9a484" strokeWidth="1.4" strokeLinecap="round" opacity=".88"/>)}
+
+      {bracket.teams.map((team) => <BracketSlot key={`${team.id}-${team.angle}`} team={team}/>)}
+
+      {bracket.teams.length === 0 && <text x={CENTER} y="720" textAnchor="middle" className="fill-[#c9a484]/60 text-[13px] tracking-[.12em]">TABLEAU EN ATTENTE</text>}
+
+      <circle cx={CENTER} cy={CENTER} r="62" fill="#c9a484" opacity=".1" filter="url(#center-glow)"/>
+      <circle cx={CENTER} cy={CENTER} r="54" fill="#0b0904" stroke="#c9a484" strokeWidth=".8"/>
+      <circle cx={CENTER} cy={CENTER} r="45" fill="none" stroke="#c9a484" strokeWidth=".3" opacity=".3"/>
+      <text x={CENTER} y="446" textAnchor="middle" dominantBaseline="middle" className="fill-[#c9a484] text-[24px]" opacity=".82">★</text>
+      <text x={CENTER} y="462" textAnchor="middle" className="fill-[#c9a484] text-[6.5px] tracking-[.26em]" opacity=".45">FINALE</text>
     </svg>
   )
 }
