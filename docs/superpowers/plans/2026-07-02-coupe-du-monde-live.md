@@ -1,5 +1,7 @@
 # Coupe du Monde Live Implementation Plan
 
+> **Mise à jour du 4 juillet 2026 — bracket radial.** Les Tasks 8–10 ont été remplacées visuellement par la refonte documentée dans `docs/superpowers/plans/2026-07-04-radial-bracket-redesign.md`. La nouvelle géométrie construit 62 connexions arc-puis-radiale depuis les fixtures, conserve le zoom/pan et ajoute un cadre responsive. Cette déviation corrige le rendu flottant de l'assemblage SVG initial sans modifier l'API ni le cache.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build a Next.js site with a circular knockout-bracket home page (FIFA World Cup 2026, real data), plus `/live` and `/calendrier` pages, backed by a self-refreshing cache in front of the API-Football free tier.
